@@ -1,0 +1,468 @@
+{
+  "openapi" : "3.0.3",
+  "info" : {
+    "title" : "Oficina — Execution Service",
+    "version" : "1.0.0"
+  },
+  "servers" : [ {
+    "url" : "http://localhost:8080",
+    "description" : "Auto generated value"
+  }, {
+    "url" : "http://0.0.0.0:8080",
+    "description" : "Auto generated value"
+  } ],
+  "tags" : [ {
+    "name" : "Execução",
+    "description" : "Fila de diagnóstico e reparo das OS"
+  } ],
+  "paths" : {
+    "/admin/executions" : {
+      "get" : {
+        "tags" : [ "Execução" ],
+        "summary" : "Fila de execução",
+        "description" : "Ordenada por prioridade e antiguidade. Padrão: reparos aguardando início.",
+        "parameters" : [ {
+          "name" : "limit",
+          "in" : "query",
+          "schema" : {
+            "format" : "int32",
+            "default" : 20,
+            "type" : "integer"
+          }
+        }, {
+          "name" : "phase",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Phase"
+            }, {
+              "default" : "REPAIR"
+            } ]
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/TaskStatus"
+            }, {
+              "default" : "QUEUED"
+            } ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TaskView"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/admin/executions/{workOrderId}" : {
+      "get" : {
+        "tags" : [ "Execução" ],
+        "summary" : "Tarefas e notas técnicas de uma OS",
+        "parameters" : [ {
+          "name" : "workOrderId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExecutionDetailsView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/admin/executions/{workOrderId}/fail" : {
+      "post" : {
+        "tags" : [ "Execução" ],
+        "summary" : "Registrar falha do reparo",
+        "description" : "Dispara a compensação da Saga: estorno do pagamento e cancelamento da OS.",
+        "parameters" : [ {
+          "name" : "workOrderId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FailRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaskView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/admin/executions/{workOrderId}/finish" : {
+      "post" : {
+        "tags" : [ "Execução" ],
+        "summary" : "Concluir a tarefa",
+        "description" : "No reparo, conclui a Saga (ExecutionFinished).",
+        "parameters" : [ {
+          "name" : "workOrderId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "name" : "phase",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Phase"
+            }, {
+              "default" : "REPAIR"
+            } ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FinishRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaskView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/admin/executions/{workOrderId}/notes" : {
+      "post" : {
+        "tags" : [ "Execução" ],
+        "summary" : "Registrar nota técnica",
+        "description" : "Vai ao histórico da OS como ExecutionProgress.",
+        "parameters" : [ {
+          "name" : "workOrderId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "name" : "phase",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Phase"
+            }, {
+              "default" : "REPAIR"
+            } ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NoteRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaskView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    },
+    "/admin/executions/{workOrderId}/start" : {
+      "post" : {
+        "tags" : [ "Execução" ],
+        "summary" : "Iniciar a tarefa",
+        "description" : "No reparo, avisa a Saga (ExecutionStarted).",
+        "parameters" : [ {
+          "name" : "workOrderId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "name" : "phase",
+          "in" : "query",
+          "schema" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Phase"
+            }, {
+              "default" : "REPAIR"
+            } ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaskView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "ExecutionDetailsView" : {
+        "type" : "object",
+        "properties" : {
+          "workOrderId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tasks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TaskView"
+            }
+          },
+          "notes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NoteView"
+            }
+          }
+        }
+      },
+      "FailRequest" : {
+        "required" : [ "reason" ],
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "maxLength" : 300,
+            "pattern" : "\\S",
+            "type" : "string"
+          }
+        }
+      },
+      "FinishRequest" : {
+        "type" : "object",
+        "properties" : {
+          "summary" : {
+            "maxLength" : 1000,
+            "type" : "string"
+          }
+        }
+      },
+      "Kind" : {
+        "enum" : [ "PART", "SERVICE" ],
+        "type" : "string"
+      },
+      "Kind1" : {
+        "enum" : [ "OBSERVATION", "FINDING", "PART_REPLACED", "TEST_RESULT" ],
+        "type" : "string"
+      },
+      "NoteRequest" : {
+        "required" : [ "text" ],
+        "type" : "object",
+        "properties" : {
+          "text" : {
+            "maxLength" : 1000,
+            "pattern" : "\\S",
+            "type" : "string"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/Kind1"
+          }
+        }
+      },
+      "NoteView" : {
+        "type" : "object",
+        "properties" : {
+          "phase" : {
+            "type" : "string"
+          },
+          "author" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "at" : {
+            "$ref" : "#/components/schemas/OffsetDateTime"
+          }
+        }
+      },
+      "OffsetDateTime" : {
+        "format" : "date-time",
+        "type" : "string",
+        "example" : "2022-03-10T12:15:50-04:00"
+      },
+      "Phase" : {
+        "enum" : [ "DIAGNOSIS", "REPAIR" ],
+        "type" : "string"
+      },
+      "TaskStatus" : {
+        "enum" : [ "QUEUED", "IN_PROGRESS", "FINISHED", "FAILED", "CANCELLED" ],
+        "type" : "string"
+      },
+      "TaskView" : {
+        "type" : "object",
+        "properties" : {
+          "workOrderId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "phase" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "vehicle" : {
+            "$ref" : "#/components/schemas/VehicleInfo"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorkItem"
+            }
+          },
+          "assignee" : {
+            "type" : "string"
+          },
+          "queuedAt" : {
+            "$ref" : "#/components/schemas/OffsetDateTime"
+          },
+          "startedAt" : {
+            "$ref" : "#/components/schemas/OffsetDateTime"
+          },
+          "finishedAt" : {
+            "$ref" : "#/components/schemas/OffsetDateTime"
+          },
+          "outcome" : {
+            "type" : "string"
+          }
+        }
+      },
+      "VehicleInfo" : {
+        "type" : "object",
+        "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "plate" : {
+            "type" : "string"
+          }
+        }
+      },
+      "WorkItem" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "$ref" : "#/components/schemas/Kind"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }
+      }
+    },
+    "securitySchemes" : {
+      "SecurityScheme" : {
+        "type" : "http",
+        "description" : "Authentication",
+        "scheme" : "bearer",
+        "bearerFormat" : "JWT"
+      }
+    }
+  }
+}
