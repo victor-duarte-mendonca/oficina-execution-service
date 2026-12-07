@@ -1,5 +1,7 @@
 # Oficina — Execution Service
 
+[![alert_status](https://sonarcloud.io/api/project_badges/measure?project=victor-duarte-mendonca_oficina-execution-service&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=victor-duarte-mendonca_oficina-execution-service) [![coverage](https://sonarcloud.io/api/project_badges/measure?project=victor-duarte-mendonca_oficina-execution-service&metric=coverage)](https://sonarcloud.io/summary/new_code?id=victor-duarte-mendonca_oficina-execution-service)
+
 Microsserviço de **execução e produção** da oficina (Tech Challenge FIAP, Fase 4). Gerencia a fila de execução das
 ordens de serviço, acompanha o diagnóstico e o reparo e comunica a finalização (ou a falha) ao **OS Service**, que
 orquestra a Saga.
@@ -110,13 +112,37 @@ mvn verify   # exige Docker (LocalStack via Testcontainers)
 | API | `ExecutionResourceTest` — ciclo pelo mecânico, 401/403/404/422, correlação |
 
 O `mvn verify` reprova abaixo de **80% de linhas e 70% de ramos** do serviço (e 80% nos pacotes de domínio e aplicação).
-Última medição local (2026-11-23): **66 testes, 97,3% de linhas, 84,9% de ramos**. Relatório: `target/site/jacoco/index.html`.
+Relatório: `target/site/jacoco/index.html`.
+
+Medição local de 2026-12-07: **96,8% de linhas e 84,0% de ramos**.
+
+## Contrato da API e rastreamento
+
+- OpenAPI: [`docs/api/openapi.yaml`](docs/api/openapi.yaml).
+- Postman: coleção [Fluxo completo da OS](https://github.com/victor-duarte-mendonca/oficina-app/blob/homolog/postman/Oficina-Fase4-Fluxo-OS.postman_collection.json), no `oficina-app`.
+- Arquitetura geral: [diagramas da Fase 4](https://github.com/victor-duarte-mendonca/oficina-app/blob/homolog/docs/arquitetura-fase4.md).
 
 ## CI/CD
 
 `.github/workflows/ci.yml`: `build-test` (testes + gate), `docker-build` (imagem + Trivy) e `workflow-lint`
-(actionlint + kustomize). O deploy no k3s (`kubectl apply -k k8s/overlays/<env>` pelo túnel SSM, como no OS)
-entra quando a infraestrutura da tabela e das filas existir (spec 12). Análise SonarCloud: spec 10.
+(actionlint + kustomize). Análise SonarCloud: spec 10.
+
+`.github/workflows/deploy.yml` (independente dos outros serviços; `homolog` → `hml`/`homologacao`, `main` → `prod`/`producao`
+com aprovação manual):
+
+```
+image   consulta /oficina/<env>/ecr_execution_url no SSM → build → Trivy (CRITICAL corrigível) → push (tag = SHA)
+deploy  túnel SSM ao k3s → Secret (tabela e filas lidas do SSM) → kubectl apply -k → rollout status
+        → smoke test (scripts/smoke-test.sh) → rollback automático se falhar
+```
+
+- **Sob demanda**: sem stack ou sem sessão AWS, o push passa verde com um aviso; o disparo manual (*Run workflow*) trata a falta como erro. O deploy não executa Terraform.
+- **Pré-requisitos**: o `oficina-app` já publicado no ambiente (namespace e chave pública do JWT); parâmetros SSM `ecr_execution_url`, `execution/dynamodb_table`, `sqs/execution_commands_url`, `sqs/os_replies_url`.
+- **Environment** (`homologacao`/`producao`): secret `APP_GATEWAY_KEY` (obrigatório em prod). Os `AWS_*` são da organização e expiram com a sessão do Academy.
+- **Credenciais da AWS no pod**: vêm do IMDS da EC2 (LabRole, ADR 0022); nenhuma chave entra no Secret.
+- **Rollback**: `kubectl rollout undo` se o rollout ou o smoke test falharem; o rollback de um serviço não afeta os outros.
+- **Ordem numa mudança de contrato**: consumidor primeiro, produtor depois; remoção só numa versão posterior.
+- **Reproduzir localmente**: `mvn verify` (testes + gate JaCoCo), `docker build .`, `shellcheck scripts/*.sh`, `kubectl kustomize k8s/overlays/hml`.
 
 ## Segurança
 
