@@ -1,5 +1,7 @@
 # Oficina — Execution Service
 
+[![alert_status](https://sonarcloud.io/api/project_badges/measure?project=victor-duarte-mendonca_oficina-execution-service&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=victor-duarte-mendonca_oficina-execution-service) [![coverage](https://sonarcloud.io/api/project_badges/measure?project=victor-duarte-mendonca_oficina-execution-service&metric=coverage)](https://sonarcloud.io/summary/new_code?id=victor-duarte-mendonca_oficina-execution-service)
+
 Microsserviço de **execução e produção** da oficina (Tech Challenge FIAP, Fase 4). Gerencia a fila de execução das
 ordens de serviço, acompanha o diagnóstico e o reparo e comunica a finalização (ou a falha) ao **OS Service**, que
 orquestra a Saga.
@@ -110,7 +112,15 @@ mvn verify   # exige Docker (LocalStack via Testcontainers)
 | API | `ExecutionResourceTest` — ciclo pelo mecânico, 401/403/404/422, correlação |
 
 O `mvn verify` reprova abaixo de **80% de linhas e 70% de ramos** do serviço (e 80% nos pacotes de domínio e aplicação).
-Última medição local (2026-11-23): **66 testes, 97,3% de linhas, 84,9% de ramos**. Relatório: `target/site/jacoco/index.html`.
+Relatório: `target/site/jacoco/index.html`.
+
+Medição local de 2026-12-07: **96,8% de linhas e 84,0% de ramos**.
+
+## Contrato da API e rastreamento
+
+- OpenAPI: [`docs/api/openapi.yaml`](docs/api/openapi.yaml).
+- Postman: coleção [Fluxo completo da OS](https://github.com/victor-duarte-mendonca/oficina-app/blob/homolog/postman/Oficina-Fase4-Fluxo-OS.postman_collection.json), no `oficina-app`.
+- Arquitetura geral: [diagramas da Fase 4](https://github.com/victor-duarte-mendonca/oficina-app/blob/homolog/docs/arquitetura-fase4.md).
 
 ## CI/CD
 
