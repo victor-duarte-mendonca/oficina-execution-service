@@ -162,6 +162,7 @@ jobs:
       - name: Secret do Execution (tabela e filas vem do SSM; nada colado a mao)
         env:
           APP_GATEWAY_KEY: ${{ secrets.APP_GATEWAY_KEY }}
+          NEW_RELIC_LICENSE_KEY: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
         run: |
           ssm() {
             aws ssm get-parameter --name "/oficina/${STACK_ENV}/$1" \
@@ -191,6 +192,8 @@ jobs:
             --namespace oficina \
             --from-literal=DYNAMODB_TABLE="$table" \
             --from-literal=APP_GATEWAY_KEY="${APP_GATEWAY_KEY:-}" \
+            --from-literal=NEW_RELIC_LICENSE_KEY="${NEW_RELIC_LICENSE_KEY:-}" \
+            --from-literal=OTEL_SDK_DISABLED="$([ -n "${NEW_RELIC_LICENSE_KEY:-}" ] && echo false || echo true)" \
             --from-literal=APP_MESSAGING_ENABLED="$messaging" \
             "${queue_args[@]}" \
             --dry-run=client -o yaml | kubectl apply -f -
